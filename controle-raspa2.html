@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b22">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Raspa">
+<title>Controle da Raspa</title>
+<meta name="claude:search" content="App de celular para controlar a produção de uma raspa de pneus. Anota medida e quantidade por dia da semana, marca o que já foi raspado, guarda o estoque que sobra e o que falta, mostra alertas e um painel com totais por dia, semana, mês e ano. Tema escuro, parecido com um painel de planilha.">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#15161d;--side:#0b0b22;--card:#25262d;--ink:#f3f4f8;--mut:#9ca3b0;--line:#3a3b46;--a:#5b5bf0;--b:#d946ef;--acc:#6c6cf5;--ok:#22c55e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.4 "Montserrat",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{max-width:640px;margin:0 auto;padding:0 12px 96px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--side);margin:0 -12px 14px;padding:12px 12px 10px;border-radius:0 0 16px 16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;line-height:1.2;margin-bottom:10px}
+.logo svg{width:30px;height:30px;flex:none}
+.logo small{display:block;font-weight:500;font-size:11px;color:var(--mut)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{padding:8px 0;border-radius:8px;font-size:12px;font-weight:600;color:#c8cbe0;background:#16163a;position:relative}
+.days button.on{background:var(--acc);color:#fff}
+.days button.has:after{content:"";position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--ok)}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:12px;min-width:0;position:relative}
+.card h2{font-size:15px;font-weight:600;margin:0 0 10px}
+.fm{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fm .w{grid-column:1/-1}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:4px}
+input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px;width:100%;font-size:16px}
+.add{grid-column:1/-1;background:var(--acc);color:#fff;font-weight:700;padding:13px;border-radius:12px;font-size:15px}
+.kr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kr .card{margin:0}
+.kr span{color:var(--mut);font-size:12px}
+.kr b{display:block;font-size:24px;font-weight:700}
+.en{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.en b{font-size:17px}
+.en .q{color:#c8cbe0;font-size:13px}
+.tg{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;margin:6px 6px 0 0;font-weight:600}
+.tg.s{background:#12351f;color:#4ade80}.tg.f{background:#3b2f10;color:#fbbf24}.tg.m{background:#3d1a1f;color:#f87171}
+.al{grid-column:1/-1;background:#1b1c24;color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600}.al:empty{display:none}
+.tg.w{background:#12351f;color:#4ade80}
+.ed{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ed .w{grid-column:1/-1}.ed button{padding:12px;border-radius:10px;font-weight:700;font-size:15px}.ed .sv{background:var(--acc);color:#fff}.ed .cn{background:#16163a;color:#c8cbe0}
+.bd{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#ef4444;color:#fff;font-size:11px;font-weight:800;margin-left:3px;vertical-align:middle}
+.bnr{display:block;width:100%;text-align:left;background:#3d1a1f;color:#f87171;border:1px solid #ef4444;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+.ck{width:26px;height:26px;accent-color:#22c55e;flex:none;margin-top:2px}
+.en .tx{flex:1;min-width:0}
+.en.done b{text-decoration:line-through;color:var(--mut)}
+.x{color:var(--mut);padding:4px 8px;font-size:13px}.x.sure{color:#f87171;font-weight:700}
+.vz{color:var(--mut);font-size:13px;margin:0}
+.kpi{min-height:96px;overflow:hidden}
+.kpi b{position:relative;z-index:1;margin-top:8px}
+.kpi svg{position:absolute;right:0;bottom:0;width:62%;height:70%}
+.dn{display:flex;align-items:center;gap:10px}
+.dn svg.r{width:130px;height:130px;flex:none}
+.lg{list-style:none;margin:0;padding:0;font-size:12px;color:#c8cbe0}
+.lg li{display:flex;align-items:center;gap:6px;padding:2px 0}
+.lg i{width:8px;height:8px;border-radius:2px;flex:none}
+.leg2{display:flex;gap:14px;font-size:11px;color:var(--mut);margin-bottom:4px}
+.leg2 span:before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+svg text{fill:#9ca3b0;font:8px "Montserrat",system-ui,sans-serif}
+.hb{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;margin:10px 0;font-size:12px}
+.hb em{font-style:normal;text-align:right;color:#c8cbe0}
+.hb div{display:flex;align-items:center;gap:6px}
+.hb i{display:block;height:12px;border-radius:0 6px 6px 0;background:var(--a)}
+.ln{padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.ln:first-of-type{border-top:0}
+.ln b{color:#fff}
+.nw{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);color:var(--mut);font-weight:600}
+.nw.sure{color:#f87171;border-color:#f87171}
+.bn{position:fixed;left:0;right:0;bottom:0;background:var(--side);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:6}
+.bn button{flex:1;max-width:300px;padding:12px 2px;font-size:12px;border-radius:12px;font-weight:700;color:#c8cbe0;background:#16163a}
+.bn button.on{background:var(--acc);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 10px}
+.seg button{padding:9px 0;border-radius:8px;font-size:13px;font-weight:600;color:#c8cbe0;background:#16163a}
+.seg button.on{background:var(--acc);color:#fff}
+.ckb{width:34px;height:34px;flex:none;border-radius:9px;border:2px solid #22c55e;background:transparent;color:#fff;font-size:22px;font-weight:800;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+.ckb.on{background:#22c55e}
+.sl{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.sl .tx{flex:1;min-width:0}
+.sl.done b{text-decoration:line-through;color:var(--mut)}
+.nb{width:30px;height:30px;border-radius:50%;background:#16163a;color:#c8cbe0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}
+.slotadd{flex:1;text-align:left;color:var(--mut);font-weight:600;font-size:14px;border:1px dashed var(--line);border-radius:10px;padding:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 12px;border-radius:999px;background:#16163a;color:#c8cbe0;font-weight:600;font-size:13px}
+.fm .cn{grid-column:1/-1;background:#16163a;color:#c8cbe0;padding:12px;border-radius:12px;font-weight:700}
+.fh{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+select{border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:10px;padding:11px 12px;width:100%;font-size:16px}
+.rl{margin-left:auto;background:#16163a;color:#c8cbe0;border-radius:10px;padding:8px 14px;font-weight:800;font-size:18px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#6c6cf5"/><circle cx="16" cy="16" r="5" fill="#0b0b22"/><path d="M16 2v6M16 24v6M2 16h6M24 16h6" stroke="#0b0b22" stroke-width="2.5"/></svg><span>Controle da Raspa<small>Semana de segunda a domingo · <span id="st"></span></small></span><button class="rl" data-reload="1" aria-label="Atualizar o app">↻</button></div>
+<div class="days" id="days" role="group" aria-label="Dia da semana"></div>
+</header>
+<main id="view"></main>
+</div>
+<nav class="bn" id="bn"></nav>
+<script>
+const KEY='raspa-v2',uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let S={p:[],s:[],fl:[],h:[]},had=false;
+try{const raw=localStorage.getItem(KEY);if(raw){had=true;Object.assign(S,JSON.parse(raw))}}catch(e){}
+if(!had){try{const o=JSON.parse(localStorage.getItem('raspa-v1'));(o&&o.l||[]).forEach(e=>{
+  S.p.push({id:e.id,d:e.d,m:e.m,q:e.q,r:false,f:e.f||'',mq:e.mq||''});
+  if(e.s>0)S.s.push({id:uid(),d:e.d,m:e.m,q:e.s})})}catch(e){}}
+const hoje=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+S.h=S.h||[];S.p.filter(e=>e.r&&!S.h.some(x=>x.id===e.id)).forEach(e=>S.h.push({id:e.id,m:e.m,q:e.q,t:hoje()}));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushDb()};
+const D=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'],AB=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const COL=['#5b5bf0','#d946ef','#22c55e','#fbbf24','#0ea5e9','#f97316','#a3a3a3'];
+let day=(new Date().getDay()+6)%7,tab='pro',sure=null;
+try{const u=JSON.parse(localStorage.getItem('raspa-ui'));if(u&&u.day>=0&&u.day<7)day=u.day;if(u&&['pro','sob','fal','ale','pai'].includes(u.tab))tab=u.tab}catch(e){}
+if(S.ui&&S.ui.day>=0&&S.ui.day<7){day=S.ui.day;if(['pro','sob','fal','ale','pai'].includes(S.ui.tab))tab=S.ui.tab}
+const num=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1});
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const byD=(a,d)=>a.filter(e=>e.d===d),sum=a=>a.reduce((s,e)=>s+(+e.q||0),0);
+const grp=l=>{const o={};l.forEach(e=>o[e.m]=(o[e.m]||0)+e.q);return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+const WD=[...Array(7).keys()];
+function smooth(p){return p.map((q,i)=>{if(!i)return 'M'+q[0]+','+q[1];const a=p[i-1],m=(a[0]+q[0])/2;return `C${m},${a[1]} ${m},${q[1]} ${q[0]},${q[1]}`}).join(' ')}
+function spark(s,c,id){const mn=Math.min(...s),mx=Math.max(...s),W=120,H=50,r=mx-mn||1,p=s.map((v,i)=>[i*W/(s.length-1),(mx===mn?H/2:6+(mx-v)/r*(H-12))]);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".65"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${smooth(p)} L${W},${H} L0,${H} Z" fill="url(#${id})"/><path d="${smooth(p)}" fill="none" stroke="${c}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`}
+function ring(parts,center,sub){const T=parts.reduce((s,p)=>s+p.v,0);let acc=0,seg='';
+  parts.forEach(p=>{const pc=p.v/T*100;seg+=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${p.c}" stroke-width="5" stroke-dasharray="${pc} ${100-pc}" stroke-dashoffset="${25-acc}"/>`;acc+=pc});
+  return `<div class="dn"><svg class="r" viewBox="0 0 42 42" role="img" aria-label="Quantidade por medida"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="#33343d" stroke-width="5"/>${seg}<text x="21" y="21.5" text-anchor="middle" style="font-size:6px;font-weight:700;fill:#fff">${center}</text><text x="21" y="26" text-anchor="middle" style="font-size:2.4px">${sub}</text></svg>
+  <ul class="lg">${parts.map(p=>`<li><i style="background:${p.c}"></i>${esc(p.n)} · ${num(p.v)}</li>`).join('')}</ul></div>`}
+function nice(max){max=max||4;const e=Math.pow(10,Math.floor(Math.log10(max/4)));return[1,2,5,10].map(x=>x*e).find(s=>s*4>=max)}
+function barras(a,b){const st=nice(Math.max(...a,...b)),mx=st*4,x0=34,x1=376,y0=6,h=118,g=(x1-x0)/7;
+  const grid=[0,1,2,3,4].map(i=>{const y=y0+h-i*h/4;return `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#3a3b46" stroke-dasharray="2 3"/><text x="${x0-4}" y="${y+3}" text-anchor="end">${num(i*st)}</text>`}).join('');
+  const bar=(v,x,c,t)=>{const hh=v/mx*h;return `<rect x="${x}" y="${y0+h-hh}" width="12" height="${hh}" rx="4" fill="${c}"><title>${t}: ${num(v)}</title></rect>`};
+  return `<svg viewBox="0 0 380 146" width="100%" role="img" aria-label="Produção na semana">${grid}${AB.map((m,k)=>{const x=x0+k*g+g/2-13;return bar(a[k],x,'var(--a)',D[k]+' quantidade')+bar(b[k],x+14,'var(--b)',D[k]+' sobrando')+`<text x="${x+13}" y="140" text-anchor="middle">${m}</text>`}).join('')}</svg>`}
+
+
+const nm=s=>String(s||'').toUpperCase().replace(/\s+/g,'');
+const sobM=m=>{const k=nm(m);if(!k)return null;const l=S.s.filter(e=>nm(e.m)===k),t=sum(l);return t?{t,d:[...new Set(l.map(e=>AB[e.d]))]}:null};
+const aviso=m=>{const s=sobM(m);return s?`Atenção: tem ${num(s.t)} sobrando no estoque dessa medida.`:''};
+const faltM=m=>{const k=nm(m);return k?sum(S.fl.filter(e=>nm(e.m)===k)):0};
+const avisoH=m=>{const a=sobM(m),b=faltM(m);return (a?`<div style="color:#4ade80">✔ Tem ${num(a.t)} sobrando no estoque dessa medida.</div>`:'')+(b?`<div style="color:#f87171">✖ Faltam ${num(b)} dessa medida.</div>`:'')};
+let flash='',editing=null;
+const dlm=()=>[...new Set([...S.p,...S.s,...S.fl].map(e=>e.m))].map(m=>`<option value="${esc(m)}">`).join('');
+function fixN(){
+  WD.forEach(d=>{const used=new Set(S.p.filter(e=>e.d===d&&e.n>0).map(e=>e.n));
+    S.p.filter(e=>e.d===d&&!e.n).forEach(e=>{let k=1;while(used.has(k)&&k<=7)k++;if(k<=7){e.n=k;used.add(k)}else e.n=0})});
+}
+function pro(){
+  const L=byD(S.p,day),par=new Set(L.map(e=>e.mq).filter(Boolean)).size;
+  const rec=[...new Set([...S.p].reverse().map(e=>e.m))].slice(0,8),lastQ=S.p.length?S.p[S.p.length-1].q:'';
+  const tags=e=>`${e.r?'<span class="tg s">Raspado</span>':''}${sobM(e.m)?`<span class="tg w">Tem sobrando: ${num(sobM(e.m).t)}</span>`:''}${faltM(e.m)?`<span class="tg m">Faltam: ${num(faltM(e.m))}</span>`:''}${e.f?`<span class="tg f">Falta: ${esc(e.f)}</span>`:''}${e.mq?`<span class="tg m">Parou: ${esc(e.mq)}</span>`:''}`;
+  const parou=v=>`<select name="parou"><option value="0">Não</option><option value="1" ${v?'selected':''}>Sim</option></select>`;
+  const dl=`<datalist id="dm">${dlm()}</datalist>`;
+  const filled=(n,e)=>e.id===editing
+    ?`<form class="card fm" data-edit="${e.id}"><div class="fh"><span class="nb">${n||'–'}</span><b>Editar</b></div><label class="w">Medida<input name="m" required maxlength="30" value="${esc(e.m)}" list="dm" autocomplete="off"></label><label>Quantidade<input name="q" type="number" inputmode="numeric" min="1" required value="${e.q}"></label><label>Esta máquina parou?${parou(!!e.mq)}</label><label class="w">O que está faltando<input name="f" maxlength="80" value="${esc(e.f)}" placeholder="Ex.: carcaça, borracha, cola..."></label>${dl}<button class="add">Salvar</button><button type="button" class="cn" data-cancel="1">Cancelar</button></form>`
+    :`<div class="card sl ${e.r?'done':''}"><span class="nb">${n||'–'}</span><button class="ckb ${e.r?'on':''}" data-r="${e.id}" role="checkbox" aria-checked="${e.r?'true':'false'}" aria-label="Marcar ${esc(e.m)} como raspado">${e.r?'✓':''}</button><div class="tx"><b>${esc(e.m)}</b> <span class="q">· ${num(e.q)}</span><br>${tags(e)}</div><button class="x" data-ed="${e.id}" aria-label="Editar">✎</button><button class="x ${sure==='p|'+e.id?'sure':''}" data-x="p|${e.id}" aria-label="Excluir">${sure==='p|'+e.id?'Excluir?':'✕'}</button></div>`;
+  const empty=n=>adding===n
+    ?`<form class="card fm" id="f"><div class="fh"><span class="nb">${n}</span><b>Escolher a medida</b></div><label class="w">Medida<input name="m" required maxlength="30" list="dm" placeholder="Ex.: 295/80R22.5" autocomplete="off"></label><div class="w chips">${rec.map(m=>`<button type="button" class="chip" data-pick="${esc(m)}">${esc(m)}</button>`).join('')}</div><div class="al" id="al" role="status" aria-live="polite"></div><label>Quantidade<input name="q" type="number" inputmode="numeric" min="1" required value="${lastQ}"></label><label>Esta máquina parou?${parou(false)}</label><label class="w">O que está faltando<input name="f" maxlength="80" placeholder="Opcional. Ex.: borracha, cola..."></label>${dl}<button class="add">Adicionar</button><button type="button" class="cn" data-cancel="1">Cancelar</button></form>`
+    :`<div class="card sl"><span class="nb">${n}</span><button class="slotadd" data-add="${n}">＋ Escolher a medida</button></div>`;
+  const by={};L.forEach(e=>{if(e.n>=1&&e.n<=7&&!by[e.n])by[e.n]=e});
+  const extras=L.filter(e=>by[e.n]!==e);
+  return `${flash?`<div class="al" style="margin-bottom:12px" role="status">${flash}</div>`:''}<h2 style="margin:4px 4px 10px;font-size:16px">Produção na ${D[day]}</h2>
+  <div class="kr"><div class="card"><span>Falta raspar</span><b>${num(sum(L.filter(e=>!e.r)))}</b></div><div class="card"><span>Já raspei</span><b style="color:#4ade80">${num(sum(L.filter(e=>e.r)))}</b></div>
+   <div class="card"><span>Faltando</span><b style="color:#fbbf24">${L.filter(e=>e.f).length}</b></div><div class="card"><span>Máquinas paradas</span><b style="color:#f87171">${par}</b></div></div>
+  ${[1,2,3,4,5,6,7].map(n=>by[n]?filled(n,by[n]):empty(n)).join('')}
+  ${extras.length?`<h2 style="margin:14px 4px 10px;font-size:14px;color:var(--mut)">Sem número de máquina</h2>${extras.map(e=>filled(0,e)).join('')}`:''}`;
+}
+function sob(){
+  const L=[...S.s].sort((a,b)=>a.m.localeCompare(b.m)||a.d-b.d);
+  return `<div class="card"><h2>Pneus sobrando no estoque</h2><form class="fm" id="f">
+   <label class="w">Medida<input name="m" required maxlength="30" list="dm" placeholder="Ex.: 295/80R22.5" autocomplete="off"></label>
+   <label class="w">Quantidade sobrando<input name="q" type="number" inputmode="numeric" min="1" required></label>
+   <datalist id="dm">${dlm()}</datalist><button class="add" style="background:#16a34a">Adicionar ao estoque</button><p class="vz" style="grid-column:1/-1">Fica aqui em todos os dias, até você apagar com o ✕.</p></form></div>
+  <div class="kr"><div class="card"><span>Total no estoque</span><b style="color:#4ade80">${num(sum(L))}</b></div><div class="card"><span>Medidas diferentes</span><b>${new Set(L.map(e=>nm(e.m))).size}</b></div></div>
+  ${L.length?L.map(e=>`<div class="card en" style="border-left:4px solid #22c55e"><div class="tx"><b>${esc(e.m)}</b> <span class="q">· sobrando ${num(e.q)}</span><br><span class="q" style="font-size:11px">anotado na ${D[e.d]}</span></div>
+   <button class="x ${sure==='s|'+e.id?'sure':''}" data-x="s|${e.id}" aria-label="Excluir">${sure==='s|'+e.id?'Excluir mesmo?':'✕'}</button></div>`).join(''):`<div class="card"><p class="vz">Nenhum pneu sobrando no estoque.</p></div>`}`;
+}
+function fal(){
+  const L=[...S.fl].sort((a,b)=>a.m.localeCompare(b.m)||a.d-b.d);
+  return `<div class="card"><h2>Pneus faltando</h2><form class="fm" id="f">
+   <label class="w">Medida<input name="m" required maxlength="30" list="dm" placeholder="Ex.: 295/80R22.5" autocomplete="off"></label>
+   <label class="w">Quantidade faltando<input name="q" type="number" inputmode="numeric" min="1" required></label>
+   <datalist id="dm">${dlm()}</datalist><button class="add" style="background:#dc2626">Adicionar aos faltando</button><p class="vz" style="grid-column:1/-1">Fica aqui em todos os dias, até você apagar com o ✕.</p></form></div>
+  <div class="kr"><div class="card"><span>Total faltando</span><b style="color:#f87171">${num(sum(L))}</b></div><div class="card"><span>Medidas diferentes</span><b>${new Set(L.map(e=>nm(e.m))).size}</b></div></div>
+  ${L.length?L.map(e=>`<div class="card en" style="border-left:4px solid #ef4444"><div class="tx"><b>${esc(e.m)}</b> <span class="q">· faltando ${num(e.q)}</span><br><span class="q" style="font-size:11px">anotado na ${D[e.d]}</span></div>
+   <button class="x ${sure==='fl|'+e.id?'sure':''}" data-x="fl|${e.id}" aria-label="Excluir">${sure==='fl|'+e.id?'Excluir mesmo?':'✕'}</button></div>`).join(''):`<div class="card"><p class="vz">Nenhum pneu faltando no estoque.</p></div>`}`;
+}
+function alertas(){
+  const out=[];
+  [...new Set(S.fl.map(e=>nm(e.m)))].forEach(k=>{
+    const falta=sum(S.fl.filter(e=>nm(e.m)===k));if(!falta)return;
+    const nome=S.fl.find(e=>nm(e.m)===k).m;
+    const dias=WD.filter(d=>S.p.some(e=>e.d===d&&nm(e.m)===k));
+    if(!dias.length)return;
+    const ult=dias[dias.length-1],meio=WD.filter(d=>d>dias[0]&&d<ult&&!dias.includes(d)&&byD(S.p,d).length>0),depois=WD.filter(d=>d>ult&&byD(S.p,d).length>0),gaps=[...meio,...depois];
+    if(gaps.length)out.push({m:nome,falta,dias,gaps,ult,meio,depois});
+  });
+  return out;
+}
+function ale(){
+  const A=alertas();
+  return `<div class="card"><h2>Alerta</h2><p class="vz">O alerta aparece quando uma medida que está faltando deixa de aparecer na produção de algum dia. Por exemplo: o último dia dela é segunda e na terça já não tem mais. Assim você lembra de raspar antes para não faltar pneu.</p></div>
+  ${A.length?A.map(a=>`<div class="card" style="border-left:4px solid #ef4444"><b style="font-size:17px">${esc(a.m)}</b> <span class="q">· faltando ${num(a.falta)}</span><p style="margin:8px 0 0;font-size:14px">Está na produção de ${a.dias.map(d=>AB[d]).join(', ')}. ${a.depois.length?`<b style="color:#f87171">O último dia dele na grade é ${D[a.ult]}</b>, e depois não aparece mais (${a.depois.map(d=>AB[d]).join(', ')}). `:''}${a.meio.length?`<b style="color:#f87171">Não está na produção de ${a.meio.map(d=>D[d]).join(', ')}</b>. `:''}Raspe antes, senão vai faltar pneu.</p></div>`).join(''):`<div class="card"><b>Nenhum alerta agora.</b></div>`}`;
+}
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function barrasMes(a){const st=nice(Math.max(...a)),mx=st*4,x0=34,x1=376,y0=6,h=118,g=(x1-x0)/12;
+  const grid=[0,1,2,3,4].map(i=>{const y=y0+h-i*h/4;return `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#3a3b46" stroke-dasharray="2 3"/><text x="${x0-4}" y="${y+3}" text-anchor="end">${num(i*st)}</text>`}).join('');
+  return `<svg viewBox="0 0 380 146" width="100%" role="img" aria-label="Raspados por mês">${grid}${MES.map((m,k)=>{const x=x0+k*g+g/2-6,hh=a[k]/mx*h;return `<rect x="${x}" y="${y0+h-hh}" width="12" height="${hh}" rx="4" fill="#22c55e"><title>${m}: ${num(a[k])}</title></rect><text x="${x+6}" y="140" text-anchor="middle">${m}</text>`}).join('')}</svg>`}
+const MFULL=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const pad2=n=>String(n).padStart(2,'0');
+const dtp=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const isoD=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const wkOf=s=>{const d=dtp(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return isoD(d)};
+const fdm=s=>s.slice(8)+'/'+s.slice(5,7);
+let per='dia',adding=null;
+function raspados(){
+  const H=(S.h||[]).filter(x=>x.t),hj=hoje(),sw=wkOf(hj),tot=f=>sum(H.filter(f));
+  const box=(l,v)=>`<div class="card"><span class="q">${l}</span><b style="display:block;font-size:24px;color:#4ade80">${num(v)}</b></div>`;
+  const keyf={dia:t=>t,sem:t=>wkOf(t),mes:t=>t.slice(0,7),ano:t=>t.slice(0,4)}[per];
+  const lab={dia:k=>AB[(dtp(k).getDay()+6)%7]+' '+fdm(k),sem:k=>{const e=dtp(k);e.setDate(e.getDate()+6);return fdm(k)+' a '+fdm(isoD(e))},mes:k=>MFULL[+k.slice(5)-1]+' de '+k.slice(0,4),ano:k=>k}[per];
+  const g={};H.forEach(x=>{const k=keyf(x.t),q=+x.q||0;g[k]=g[k]||{t:0,m:{}};g[k].t+=q;g[k].m[x.m]=(g[k].m[x.m]||0)+q});
+  const lim={dia:31,sem:12,mes:24,ano:50}[per];
+  const rows=Object.keys(g).sort().reverse().slice(0,lim).map(k=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${lab(k)}</b><b style="color:#4ade80">${num(g[k].t)}</b></div><div>${Object.entries(g[k].m).sort((a,b)=>b[1]-a[1]).map(([m,q])=>`<span class="tg s">${esc(m)} · ${num(q)}</span>`).join('')}</div></div>`).join('');
+  const yr=hj.slice(0,4),HM=[...Array(12).keys()].map(k=>sum(H.filter(x=>x.t.slice(0,4)===yr&&+x.t.slice(5,7)===k+1)));
+  return `<div class="card"><h2>Pneus raspados</h2><div class="kr" style="margin-bottom:10px">${box('Hoje',tot(x=>x.t===hj))}${box('Esta semana',tot(x=>wkOf(x.t)===sw))}${box('Este mês',tot(x=>x.t.slice(0,7)===hj.slice(0,7)))}${box('Este ano',tot(x=>x.t.slice(0,4)===yr))}</div>
+  <div class="seg">${[['dia','Dia'],['sem','Semana'],['mes','Mês'],['ano','Ano']].map(([k,t])=>`<button data-per="${k}" class="${per===k?'on':''}">${t}</button>`).join('')}</div>
+  ${per==='mes'?`<div style="margin-bottom:6px"><span class="q">Mês a mês em ${yr}</span>${barrasMes(HM)}</div>`:''}
+  ${rows||'<p class="vz">Nada raspado ainda. Marque o quadradinho de raspado na aba Produção.</p>'}
+  <p class="vz" style="margin-top:8px">Esses totais não zeram quando você apaga a produção ou começa uma nova semana.</p></div>`;
+}
+function painel(){
+  const Q=WD.map(d=>sum(byD(S.p,d))),R=WD.map(d=>sum(byD(S.p,d).filter(e=>e.r)));
+  const TQ=Q.reduce((a,b)=>a+b,0),TR=R.reduce((a,b)=>a+b,0),TS=sum(S.s);
+  const g=grp(S.p).slice(0,6),dd=grp(byD(S.p,day)).slice(0,6),mx=dd.length?dd[0][1]:1,gs=grp(S.s).slice(0,6),ms=gs.length?gs[0][1]:1;
+  const avisos=WD.map(d=>{const L=byD(S.p,d),f=[...new Set(L.map(e=>e.f).filter(Boolean))],m=[...new Set(L.map(e=>e.mq).filter(Boolean))];return f.length||m.length?`<div class="ln"><b>${D[d]}</b><br>${f.length?`<span class="tg f">Falta: ${f.map(esc).join(', ')}</span>`:''}${m.length?`<span class="tg m">Parou: ${m.map(esc).join(', ')}</span>`:''}</div>`:''}).join('');
+  const hb=(l,mxv,c)=>l.map(([k,v])=>`<div class="hb"><em>${esc(k)}</em><div><i style="width:${Math.max(4,v/mxv*68)}%${c?';background:'+c:''}"></i><span>${num(v)}</span></div></div>`).join('');
+  return `${raspados()}<div class="kr"><div class="card kpi"><span>Raspados na semana</span><b>${num(TR)} <small style="font-size:13px;color:var(--mut)">de ${num(TQ)}</small></b>${spark(R,'#22c55e','s1')}</div><div class="card kpi"><span>Sobrando no estoque</span><b style="color:#4ade80">${num(TS)}</b></div><div class="card kpi"><span>Faltando</span><b style="color:#f87171">${num(sum(S.fl))}</b></div></div>
+  <div class="card"><h2>Produção na semana</h2><div class="leg2"><span style="--c:var(--a)">Para raspar</span><span style="--c:var(--b)">Já raspado</span></div>${barras(Q,R)}</div>
+  <div class="card"><h2>Produção por medida (semana)</h2>${g.length?ring(g.map((x,i)=>({n:x[0],v:x[1],c:COL[i]})),num(TQ),'na semana'):'<p class="vz">Sem produção anotada ainda.</p>'}</div>
+  <div class="card"><h2>Produção de ${D[day]}</h2>${hb(dd,mx)||'<p class="vz">Nada anotado neste dia.</p>'}</div>
+  <div class="card"><h2>Sobrando por medida (estoque)</h2>${hb(gs,ms,'#22c55e')||'<p class="vz">Nenhum pneu sobrando anotado.</p>'}</div>
+  <div class="card"><h2>Faltando por medida (estoque)</h2>${(()=>{const g=grp(S.fl).slice(0,6);return hb(g,g.length?g[0][1]:1,'#f87171')})()||'<p class="vz">Nenhum pneu faltando anotado.</p>'}</div>
+  <div class="card"><h2>Faltando e máquinas paradas</h2>${avisos||'<p class="vz">Nenhum aviso na semana.</p>'}</div>
+  <button class="nw ${sure==='new'?'sure':''}" data-new="1">${sure==='new'?'Apagar a produção? Estoque e total raspado ficam':'Começar nova semana'}</button>`;
+}
+let DB=null,synced=false,dbState='wait',touching=false,pendR=false;const KEYS=['p','s','fl','h'],last={},tsL={};
+const base={};KEYS.forEach(k=>{base[k]={};(S[k]||[]).forEach(x=>{base[k][x.id]=JSON.stringify(x)})});
+const safeRender=()=>{if(touching)pendR=true;else render()};
+document.addEventListener('pointerdown',()=>{touching=true},true);
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{touching=false;if(pendR){pendR=false;setTimeout(render,120)}},true));
+function pushDb(){
+  if(!DB||!synced)return;
+  const col=DB.collection('raspa');
+  KEYS.forEach(k=>{const j=JSON.stringify(S[k]);if(j!==last[k]){last[k]=j;const ts=Math.max(Date.now(),(tsL[k]||0)+1);tsL[k]=ts;col.doc(k).set({items:S[k],ts}).catch(()=>{last[k]=null})}});
+}
+function onSnap(snap){
+  const rem={};snap.docs.forEach(d=>rem[d.id]=d.data());
+  if(!synced){
+    if(snap.metadata.fromCache&&!snap.docs.length)return;
+    KEYS.forEach(k=>{
+      const ri=(rem[k]&&rem[k].items)||[],loc=S[k]||[],lm=new Map(loc.map(x=>[x.id,x])),rids=new Set(ri.map(x=>x.id));
+      const out=[];
+      ri.forEach(x=>{const l=lm.get(x.id);
+        if(l){out.push(JSON.stringify(l)!==base[k][x.id]?l:x)}      // mexeu aqui antes de conectar: vale o seu toque
+        else if(!(x.id in base[k]))out.push(x);                      // item novo vindo da conta
+        /* se existia no aparelho e sumiu, você apagou: não volta */});
+      loc.forEach(x=>{if(!rids.has(x.id))out.push(x)});
+      S[k]=out;last[k]=JSON.stringify(ri);tsL[k]=(rem[k]&&rem[k].ts)||0});
+    synced=true;dbState='ok';try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushDb();render();return;
+  }
+  let ch=false;
+  KEYS.forEach(k=>{if(rem[k]){const it=rem[k].items||[],j=JSON.stringify(it),rt=rem[k].ts||0;if(j!==last[k]&&(rt>(tsL[k]||0)||(!rt&&!tsL[k]))){S[k]=it;last[k]=j;tsL[k]=rt;ch=true}}});
+  if(ch){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}safeRender()}
+}
+(async()=>{try{if(!window.claude||!claude.use){dbState='off';return}const db=await claude.use('db');if(!db){dbState='off';return}DB=db;db.collection('raspa').onSnapshot(onSnap,()=>{dbState='off';safeRender()})}catch(e){dbState='off';safeRender()}})();
+function render(){
+  fixN();const NA=alertas().length;{const st=document.getElementById('st');if(st)st.textContent=dbState==='ok'?'conta conectada ✓':dbState==='off'?'só neste aparelho':'conectando…'}S.ui={day,tab};save();
+  try{localStorage.setItem('raspa-ui',JSON.stringify({day,tab}))}catch(e){}
+  document.getElementById('days').innerHTML=AB.map((m,k)=>`<button data-day="${k}" class="${k===day?'on':''} ${byD(S.p,k).length?'has':''}" aria-label="${D[k]}">${m}</button>`).join('');
+  document.getElementById('bn').innerHTML=[['pro','Produção'],['sob','Sobrando'],['fal','Faltando'],['ale','Alerta'],['pai','Painel']].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${t}${k==='ale'&&NA?'<span class="bd" aria-label="Há alertas">!</span>':''}</button>`).join('');
+  document.getElementById('view').innerHTML=(NA&&tab!=='ale'?`<button class="bnr" data-tab="ale">⚠ ${NA} alerta${NA>1?'s':''}: toque para ver</button>`:'')+(tab==='pro'?pro():tab==='sob'?sob():tab==='fal'?fal():tab==='ale'?ale():painel());
+}
+document.addEventListener('click',e=>{
+  const d=e.target.closest('button');if(!d)return;flash='';const X=d.dataset;
+  if(X.r){const it=S.p.find(i=>i.id===X.r);if(it){it.r=!it.r;S.h=S.h.filter(x=>x.id!==X.r);if(it.r)S.h.push({id:X.r,m:it.m,q:it.q,t:hoje()});save()}}
+  else if(X.day!==undefined){day=+X.day;sure=null;editing=null;adding=null}
+  else if(X.tab){tab=X.tab;sure=null;editing=null;adding=null;window.scrollTo(0,0)}
+  else if(X.ed){editing=X.ed;adding=null;sure=null}
+  else if(X.add){adding=+X.add;editing=null;sure=null}
+  else if(X.pick){const i=document.querySelector('#f input[name="m"]');if(i){i.value=X.pick;const a=document.getElementById('al');if(a)a.innerHTML=avisoH(X.pick)}return}
+  else if(X.cancel){editing=null;adding=null}
+  else if(X.per){per=X.per}
+  else if(X.reload){location.reload();return}
+  else if(X.x){const[k,id]=X.x.split('|');if(sure===X.x){S[k]=S[k].filter(i=>i.id!==id);sure=null;save()}else sure=X.x}
+  else if(X.new){if(sure==='new'){S.p=[];sure=null;save()}else sure='new'}
+  else return;
+  render();
+});
+document.addEventListener('input',e=>{if(e.target.name==='m'&&tab==='pro'&&e.target.form&&e.target.form.id==='f'){const a=document.getElementById('al');if(a)a.innerHTML=avisoH(e.target.value)}});
+document.addEventListener('change',e=>{
+  const id=e.target.dataset&&e.target.dataset.r;
+  if(id){const it=S.p.find(i=>i.id===id);it.r=e.target.checked;S.h=S.h.filter(x=>x.id!==id);if(it.r)S.h.push({id:id,m:it.m,q:it.q,t:hoje()});save();render()}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target)),m=f.m.trim().toUpperCase(),q=+f.q||0;
+  if(e.target.dataset.edit){const it=S.p.find(i=>i.id===e.target.dataset.edit);if(it){it.m=m;it.q=q;const hh=S.h.find(x=>x.id===it.id);if(hh){hh.m=m;hh.q=q}it.f=(f.f||'').trim();it.mq=f.parou==='1'?(it.mq||('Máquina'+(it.n?' '+it.n:''))):'';flash=avisoH(m)?'<b>Atualizado.</b>'+avisoH(m):''}editing=null;save();render();return}
+  if(tab==='pro'){S.p.push({id:uid(),d:day,n:adding||0,m,q,r:false,f:(f.f||'').trim(),mq:f.parou==='1'?'Máquina '+(adding||''):''});adding=null;flash=avisoH(m)?'<b>Anotado.</b>'+avisoH(m):''}
+  else if(tab==='sob')S.s.push({id:uid(),d:day,m,q});
+  else S.fl.push({id:uid(),d:day,m,q});
+  save();render();
+});
+render();
+</script>
+</body>
+</html>
