@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Raspa">
 <title>Controle da Raspa</title>
-<meta name="claude:search" content="App de celular para controlar a produção de uma raspa de pneus. Anota medida e quantidade por dia da semana, marca o que já foi raspado, guarda o estoque que sobra e o que falta, mostra alertas e um painel com totais por dia, semana, mês e ano. Tema escuro, parecido com um painel de planilha.">
+<meta name="claude:search" content="App de celular para controlar a produção de uma raspa de pneus. Anota medida e quantidade por dia da semana, marca o que já foi raspado, guarda o estoque que sobra e o que falta, marca máquina parada com quadradinho vermelho e anota os pneus que sobraram nela, mostra alertas e um painel com totais por dia, semana, mês e ano. Tema escuro, parecido com um painel de planilha.">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#15161d;--side:#0b0b22;--card:#25262d;--ink:#f3f4f8;--mut:#9ca3b0;--line:#3a3b46;--a:#5b5bf0;--b:#d946ef;--acc:#6c6cf5;--ok:#22c55e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -75,13 +75,16 @@ svg text{fill:#9ca3b0;font:8px "Montserrat",system-ui,sans-serif}
 .nw{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);color:var(--mut);font-weight:600}
 .nw.sure{color:#f87171;border-color:#f87171}
 .bn{position:fixed;left:0;right:0;bottom:0;background:var(--side);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:6}
-.bn button{flex:1;max-width:300px;padding:12px 2px;font-size:12px;border-radius:12px;font-weight:700;color:#c8cbe0;background:#16163a}
+.bn button{flex:1;max-width:300px;padding:12px 2px;font-size:11px;border-radius:12px;font-weight:700;color:#c8cbe0;background:#16163a}
 .bn button.on{background:var(--acc);color:#fff}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 10px}
 .seg button{padding:9px 0;border-radius:8px;font-size:13px;font-weight:600;color:#c8cbe0;background:#16163a}
 .seg button.on{background:var(--acc);color:#fff}
 .ckb{width:34px;height:34px;flex:none;border-radius:9px;border:2px solid #22c55e;background:transparent;color:#fff;font-size:22px;font-weight:800;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
 .ckb.on{background:#22c55e}
+.ckb.rd{border-color:#ef4444}.ckb.rd.on{background:#ef4444}
+.sl.stop{border-left:4px solid #ef4444}
+.mpq{width:110px;flex:none;padding:9px 10px}
 .sl{display:flex;align-items:center;gap:10px;padding:10px 12px}
 .sl .tx{flex:1;min-width:0}
 .sl.done b{text-decoration:line-through;color:var(--mut)}
@@ -106,19 +109,21 @@ select{border:1px solid var(--line);background:var(--bg);color:inherit;border-ra
 <nav class="bn" id="bn"></nav>
 <script>
 const KEY='raspa-v2',uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-let S={p:[],s:[],fl:[],h:[]},had=false;
+let S={p:[],s:[],fl:[],h:[],mp:[]},had=false;
 try{const raw=localStorage.getItem(KEY);if(raw){had=true;Object.assign(S,JSON.parse(raw))}}catch(e){}
 if(!had){try{const o=JSON.parse(localStorage.getItem('raspa-v1'));(o&&o.l||[]).forEach(e=>{
   S.p.push({id:e.id,d:e.d,m:e.m,q:e.q,r:false,f:e.f||'',mq:e.mq||''});
   if(e.s>0)S.s.push({id:uid(),d:e.d,m:e.m,q:e.s})})}catch(e){}}
 const hoje=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
-S.h=S.h||[];S.p.filter(e=>e.r&&!S.h.some(x=>x.id===e.id)).forEach(e=>S.h.push({id:e.id,m:e.m,q:e.q,t:hoje()}));
+S.h=S.h||[];S.mp=S.mp||[];
+const MQ=n=>{let m=S.mp.find(x=>x.n===n);if(!m){m={id:'m'+n,n,on:false,q:''};S.mp.push(m)}return m};
+const stopN=n=>n>0&&S.mp.some(x=>x.n===n&&x.on);S.p.filter(e=>e.r&&!S.h.some(x=>x.id===e.id)).forEach(e=>S.h.push({id:e.id,m:e.m,q:e.q,t:hoje()}));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushDb()};
 const D=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'],AB=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const COL=['#5b5bf0','#d946ef','#22c55e','#fbbf24','#0ea5e9','#f97316','#a3a3a3'];
 let day=(new Date().getDay()+6)%7,tab='pro',sure=null;
-try{const u=JSON.parse(localStorage.getItem('raspa-ui'));if(u&&u.day>=0&&u.day<7)day=u.day;if(u&&['pro','sob','fal','ale','pai'].includes(u.tab))tab=u.tab}catch(e){}
-if(S.ui&&S.ui.day>=0&&S.ui.day<7){day=S.ui.day;if(['pro','sob','fal','ale','pai'].includes(S.ui.tab))tab=S.ui.tab}
+try{const u=JSON.parse(localStorage.getItem('raspa-ui'));if(u&&u.day>=0&&u.day<7)day=u.day;if(u&&['pro','par','sob','fal','ale','pai'].includes(u.tab))tab=u.tab}catch(e){}
+if(S.ui&&S.ui.day>=0&&S.ui.day<7){day=S.ui.day;if(['pro','par','sob','fal','ale','pai'].includes(S.ui.tab))tab=S.ui.tab}
 const num=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1});
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const byD=(a,d)=>a.filter(e=>e.d===d),sum=a=>a.reduce((s,e)=>s+(+e.q||0),0);
@@ -150,17 +155,17 @@ function fixN(){
     S.p.filter(e=>e.d===d&&!e.n).forEach(e=>{let k=1;while(used.has(k)&&k<=7)k++;if(k<=7){e.n=k;used.add(k)}else e.n=0})});
 }
 function pro(){
-  const L=byD(S.p,day),par=new Set(L.map(e=>e.mq).filter(Boolean)).size;
+  const L=byD(S.p,day),par=S.mp.filter(x=>x.on).length;
   const rec=[...new Set([...S.p].reverse().map(e=>e.m))].slice(0,8),lastQ=S.p.length?S.p[S.p.length-1].q:'';
-  const tags=e=>`${e.r?'<span class="tg s">Raspado</span>':''}${sobM(e.m)?`<span class="tg w">Tem sobrando: ${num(sobM(e.m).t)}</span>`:''}${faltM(e.m)?`<span class="tg m">Faltam: ${num(faltM(e.m))}</span>`:''}${e.f?`<span class="tg f">Falta: ${esc(e.f)}</span>`:''}${e.mq?`<span class="tg m">Parou: ${esc(e.mq)}</span>`:''}`;
+  const tags=e=>`${e.r?'<span class="tg s">Raspado</span>':''}${sobM(e.m)?`<span class="tg w">Tem sobrando: ${num(sobM(e.m).t)}</span>`:''}${faltM(e.m)?`<span class="tg m">Faltam: ${num(faltM(e.m))}</span>`:''}${e.f?`<span class="tg f">Falta: ${esc(e.f)}</span>`:''}${stopN(e.n)?`<span class="tg m">Máquina parada</span>`:''}`;
   const parou=v=>`<select name="parou"><option value="0">Não</option><option value="1" ${v?'selected':''}>Sim</option></select>`;
   const dl=`<datalist id="dm">${dlm()}</datalist>`;
   const filled=(n,e)=>e.id===editing
-    ?`<form class="card fm" data-edit="${e.id}"><div class="fh"><span class="nb">${n||'–'}</span><b>Editar</b></div><label class="w">Medida<input name="m" required maxlength="30" value="${esc(e.m)}" list="dm" autocomplete="off"></label><label>Quantidade<input name="q" type="number" inputmode="numeric" min="1" required value="${e.q}"></label><label>Esta máquina parou?${parou(!!e.mq)}</label><label class="w">O que está faltando<input name="f" maxlength="80" value="${esc(e.f)}" placeholder="Ex.: carcaça, borracha, cola..."></label>${dl}<button class="add">Salvar</button><button type="button" class="cn" data-cancel="1">Cancelar</button></form>`
-    :`<div class="card sl ${e.r?'done':''}"><span class="nb">${n||'–'}</span><button class="ckb ${e.r?'on':''}" data-r="${e.id}" role="checkbox" aria-checked="${e.r?'true':'false'}" aria-label="Marcar ${esc(e.m)} como raspado">${e.r?'✓':''}</button><div class="tx"><b>${esc(e.m)}</b> <span class="q">· ${num(e.q)}</span><br>${tags(e)}</div><button class="x" data-ed="${e.id}" aria-label="Editar">✎</button><button class="x ${sure==='p|'+e.id?'sure':''}" data-x="p|${e.id}" aria-label="Excluir">${sure==='p|'+e.id?'Excluir?':'✕'}</button></div>`;
+    ?`<form class="card fm" data-edit="${e.id}"><div class="fh"><span class="nb">${n||'–'}</span><b>Editar</b></div><label class="w">Medida<input name="m" required maxlength="30" value="${esc(e.m)}" list="dm" autocomplete="off"></label><label>Quantidade<input name="q" type="number" inputmode="numeric" min="1" required value="${e.q}"></label><label class="w">O que está faltando<input name="f" maxlength="80" value="${esc(e.f)}" placeholder="Ex.: carcaça, borracha, cola..."></label>${dl}<button class="add">Salvar</button><button type="button" class="cn" data-cancel="1">Cancelar</button></form>`
+    :`<div class="card sl ${e.r?'done':''} ${stopN(n)?'stop':''}"><span class="nb">${n||'–'}</span><button class="ckb ${e.r?'on':''}" data-r="${e.id}" role="checkbox" aria-checked="${e.r?'true':'false'}" aria-label="Marcar ${esc(e.m)} como raspado">${e.r?'✓':''}</button>${n?redB(n):''}<div class="tx"><b>${esc(e.m)}</b> <span class="q">· ${num(e.q)}</span><br>${tags(e)}</div><button class="x" data-ed="${e.id}" aria-label="Editar">✎</button><button class="x ${sure==='p|'+e.id?'sure':''}" data-x="p|${e.id}" aria-label="Excluir">${sure==='p|'+e.id?'Excluir?':'✕'}</button></div>`;
   const empty=n=>adding===n
-    ?`<form class="card fm" id="f"><div class="fh"><span class="nb">${n}</span><b>Escolher a medida</b></div><label class="w">Medida<input name="m" required maxlength="30" list="dm" placeholder="Ex.: 295/80R22.5" autocomplete="off"></label><div class="w chips">${rec.map(m=>`<button type="button" class="chip" data-pick="${esc(m)}">${esc(m)}</button>`).join('')}</div><div class="al" id="al" role="status" aria-live="polite"></div><label>Quantidade<input name="q" type="number" inputmode="numeric" min="1" required value="${lastQ}"></label><label>Esta máquina parou?${parou(false)}</label><label class="w">O que está faltando<input name="f" maxlength="80" placeholder="Opcional. Ex.: borracha, cola..."></label>${dl}<button class="add">Adicionar</button><button type="button" class="cn" data-cancel="1">Cancelar</button></form>`
-    :`<div class="card sl"><span class="nb">${n}</span><button class="slotadd" data-add="${n}">＋ Escolher a medida</button></div>`;
+    ?`<form class="card fm" id="f"><div class="fh"><span class="nb">${n}</span><b>Escolher a medida</b></div><label class="w">Medida<input name="m" required maxlength="30" list="dm" placeholder="Ex.: 295/80R22.5" autocomplete="off"></label><div class="w chips">${rec.map(m=>`<button type="button" class="chip" data-pick="${esc(m)}">${esc(m)}</button>`).join('')}</div><div class="al" id="al" role="status" aria-live="polite"></div><label>Quantidade<input name="q" type="number" inputmode="numeric" min="1" required value="${lastQ}"></label><label class="w">O que está faltando<input name="f" maxlength="80" placeholder="Opcional. Ex.: borracha, cola..."></label>${dl}<button class="add">Adicionar</button><button type="button" class="cn" data-cancel="1">Cancelar</button></form>`
+    :`<div class="card sl ${stopN(n)?'stop':''}"><span class="nb">${n}</span>${redB(n)}<button class="slotadd" data-add="${n}">＋ Escolher a medida</button></div>`;
   const by={};L.forEach(e=>{if(e.n>=1&&e.n<=7&&!by[e.n])by[e.n]=e});
   const extras=L.filter(e=>by[e.n]!==e);
   return `${flash?`<div class="al" style="margin-bottom:12px" role="status">${flash}</div>`:''}<h2 style="margin:4px 4px 10px;font-size:16px">Produção na ${D[day]}</h2>
@@ -168,6 +173,13 @@ function pro(){
    <div class="card"><span>Faltando</span><b style="color:#fbbf24">${L.filter(e=>e.f).length}</b></div><div class="card"><span>Máquinas paradas</span><b style="color:#f87171">${par}</b></div></div>
   ${[1,2,3,4,5,6,7].map(n=>by[n]?filled(n,by[n]):empty(n)).join('')}
   ${extras.length?`<h2 style="margin:14px 4px 10px;font-size:14px;color:var(--mut)">Sem número de máquina</h2>${extras.map(e=>filled(0,e)).join('')}`:''}`;
+}
+const redB=n=>`<button class="ckb rd ${stopN(n)?'on':''}" data-mp="${n}" role="checkbox" aria-checked="${stopN(n)}" aria-label="Máquina ${n} parada">${stopN(n)?'✕':''}</button>`;
+function parada(){
+  const P=[1,2,3,4,5,6,7].map(MQ),on=P.filter(x=>x.on);
+  return `<div class="card"><h2>Máquinas paradas</h2><p class="vz">Aperte o quadradinho vermelho da máquina que parou. Na frente, anote quantos pneus sobraram nela.</p></div>
+  <div class="kr"><div class="card"><span>Máquinas paradas</span><b style="color:#f87171">${on.length}</b></div><div class="card"><span>Pneus que sobraram</span><b>${num(sum(on))}</b></div></div>
+  ${P.map(m=>`<div class="card sl ${m.on?'stop':''}"><span class="nb">${m.n}</span>${redB(m.n)}<div class="tx"><b>Máquina ${m.n}</b><br><span class="q" style="color:${m.on?'#f87171':'var(--mut)'}">${m.on?'Parada':'Funcionando'}</span></div><input class="mpq" type="number" inputmode="numeric" min="0" data-mpq="${m.n}" value="${esc(m.q)}" placeholder="Sobrou" aria-label="Pneus que sobraram na máquina ${m.n}"></div>`).join('')}`;
 }
 function sob(){
   const L=[...S.s].sort((a,b)=>a.m.localeCompare(b.m)||a.d-b.d);
@@ -236,7 +248,7 @@ function painel(){
   const Q=WD.map(d=>sum(byD(S.p,d))),R=WD.map(d=>sum(byD(S.p,d).filter(e=>e.r)));
   const TQ=Q.reduce((a,b)=>a+b,0),TR=R.reduce((a,b)=>a+b,0),TS=sum(S.s);
   const g=grp(S.p).slice(0,6),dd=grp(byD(S.p,day)).slice(0,6),mx=dd.length?dd[0][1]:1,gs=grp(S.s).slice(0,6),ms=gs.length?gs[0][1]:1;
-  const avisos=WD.map(d=>{const L=byD(S.p,d),f=[...new Set(L.map(e=>e.f).filter(Boolean))],m=[...new Set(L.map(e=>e.mq).filter(Boolean))];return f.length||m.length?`<div class="ln"><b>${D[d]}</b><br>${f.length?`<span class="tg f">Falta: ${f.map(esc).join(', ')}</span>`:''}${m.length?`<span class="tg m">Parou: ${m.map(esc).join(', ')}</span>`:''}</div>`:''}).join('');
+  const avisos=WD.map(d=>{const L=byD(S.p,d),f=[...new Set(L.map(e=>e.f).filter(Boolean))],m=[...new Set(L.filter(e=>stopN(e.n)).map(e=>'Máquina '+e.n))];return f.length||m.length?`<div class="ln"><b>${D[d]}</b><br>${f.length?`<span class="tg f">Falta: ${f.map(esc).join(', ')}</span>`:''}${m.length?`<span class="tg m">Parou: ${m.map(esc).join(', ')}</span>`:''}</div>`:''}).join('');
   const hb=(l,mxv,c)=>l.map(([k,v])=>`<div class="hb"><em>${esc(k)}</em><div><i style="width:${Math.max(4,v/mxv*68)}%${c?';background:'+c:''}"></i><span>${num(v)}</span></div></div>`).join('');
   return `${raspados()}<div class="kr"><div class="card kpi"><span>Raspados na semana</span><b>${num(TR)} <small style="font-size:13px;color:var(--mut)">de ${num(TQ)}</small></b>${spark(R,'#22c55e','s1')}</div><div class="card kpi"><span>Sobrando no estoque</span><b style="color:#4ade80">${num(TS)}</b></div><div class="card kpi"><span>Faltando</span><b style="color:#f87171">${num(sum(S.fl))}</b></div></div>
   <div class="card"><h2>Produção na semana</h2><div class="leg2"><span style="--c:var(--a)">Para raspar</span><span style="--c:var(--b)">Já raspado</span></div>${barras(Q,R)}</div>
@@ -247,7 +259,7 @@ function painel(){
   <div class="card"><h2>Faltando e máquinas paradas</h2>${avisos||'<p class="vz">Nenhum aviso na semana.</p>'}</div>
   <button class="nw ${sure==='new'?'sure':''}" data-new="1">${sure==='new'?'Apagar a produção? Estoque e total raspado ficam':'Começar nova semana'}</button>`;
 }
-let DB=null,synced=false,dbState='wait',touching=false,pendR=false;const KEYS=['p','s','fl','h'],last={},tsL={};
+let DB=null,synced=false,dbState='wait',touching=false,pendR=false;const KEYS=['p','s','fl','h','mp'],last={},tsL={};
 const base={};KEYS.forEach(k=>{base[k]={};(S[k]||[]).forEach(x=>{base[k][x.id]=JSON.stringify(x)})});
 const safeRender=()=>{if(touching)pendR=true;else render()};
 document.addEventListener('pointerdown',()=>{touching=true},true);
@@ -281,12 +293,13 @@ function render(){
   fixN();const NA=alertas().length;{const st=document.getElementById('st');if(st)st.textContent=dbState==='ok'?'conta conectada ✓':dbState==='off'?'só neste aparelho':'conectando…'}S.ui={day,tab};save();
   try{localStorage.setItem('raspa-ui',JSON.stringify({day,tab}))}catch(e){}
   document.getElementById('days').innerHTML=AB.map((m,k)=>`<button data-day="${k}" class="${k===day?'on':''} ${byD(S.p,k).length?'has':''}" aria-label="${D[k]}">${m}</button>`).join('');
-  document.getElementById('bn').innerHTML=[['pro','Produção'],['sob','Sobrando'],['fal','Faltando'],['ale','Alerta'],['pai','Painel']].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${t}${k==='ale'&&NA?'<span class="bd" aria-label="Há alertas">!</span>':''}</button>`).join('');
-  document.getElementById('view').innerHTML=(NA&&tab!=='ale'?`<button class="bnr" data-tab="ale">⚠ ${NA} alerta${NA>1?'s':''}: toque para ver</button>`:'')+(tab==='pro'?pro():tab==='sob'?sob():tab==='fal'?fal():tab==='ale'?ale():painel());
+  document.getElementById('bn').innerHTML=[['pro','Produção'],['par','Parada'],['sob','Sobrando'],['fal','Faltando'],['ale','Alerta'],['pai','Painel']].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${t}${k==='ale'&&NA?'<span class="bd" aria-label="Há alertas">!</span>':''}</button>`).join('');
+  document.getElementById('view').innerHTML=(NA&&tab!=='ale'?`<button class="bnr" data-tab="ale">⚠ ${NA} alerta${NA>1?'s':''}: toque para ver</button>`:'')+(tab==='pro'?pro():tab==='par'?parada():tab==='sob'?sob():tab==='fal'?fal():tab==='ale'?ale():painel());
 }
 document.addEventListener('click',e=>{
   const d=e.target.closest('button');if(!d)return;flash='';const X=d.dataset;
   if(X.r){const it=S.p.find(i=>i.id===X.r);if(it){it.r=!it.r;S.h=S.h.filter(x=>x.id!==X.r);if(it.r)S.h.push({id:X.r,m:it.m,q:it.q,t:hoje()});save()}}
+  else if(X.mp){const m=MQ(+X.mp);m.on=!m.on;save()}
   else if(X.day!==undefined){day=+X.day;sure=null;editing=null;adding=null}
   else if(X.tab){tab=X.tab;sure=null;editing=null;adding=null;window.scrollTo(0,0)}
   else if(X.ed){editing=X.ed;adding=null;sure=null}
@@ -302,14 +315,15 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.name==='m'&&tab==='pro'&&e.target.form&&e.target.form.id==='f'){const a=document.getElementById('al');if(a)a.innerHTML=avisoH(e.target.value)}});
 document.addEventListener('change',e=>{
+  if(e.target.dataset&&e.target.dataset.mpq){const m=MQ(+e.target.dataset.mpq),v=e.target.value.trim();m.q=v===''?'':Math.max(0,+v||0);save();render();return}
   const id=e.target.dataset&&e.target.dataset.r;
   if(id){const it=S.p.find(i=>i.id===id);it.r=e.target.checked;S.h=S.h.filter(x=>x.id!==id);if(it.r)S.h.push({id:id,m:it.m,q:it.q,t:hoje()});save();render()}
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();
   const f=Object.fromEntries(new FormData(e.target)),m=f.m.trim().toUpperCase(),q=+f.q||0;
-  if(e.target.dataset.edit){const it=S.p.find(i=>i.id===e.target.dataset.edit);if(it){it.m=m;it.q=q;const hh=S.h.find(x=>x.id===it.id);if(hh){hh.m=m;hh.q=q}it.f=(f.f||'').trim();it.mq=f.parou==='1'?(it.mq||('Máquina'+(it.n?' '+it.n:''))):'';flash=avisoH(m)?'<b>Atualizado.</b>'+avisoH(m):''}editing=null;save();render();return}
-  if(tab==='pro'){S.p.push({id:uid(),d:day,n:adding||0,m,q,r:false,f:(f.f||'').trim(),mq:f.parou==='1'?'Máquina '+(adding||''):''});adding=null;flash=avisoH(m)?'<b>Anotado.</b>'+avisoH(m):''}
+  if(e.target.dataset.edit){const it=S.p.find(i=>i.id===e.target.dataset.edit);if(it){it.m=m;it.q=q;const hh=S.h.find(x=>x.id===it.id);if(hh){hh.m=m;hh.q=q}it.f=(f.f||'').trim();flash=avisoH(m)?'<b>Atualizado.</b>'+avisoH(m):''}editing=null;save();render();return}
+  if(tab==='pro'){S.p.push({id:uid(),d:day,n:adding||0,m,q,r:false,f:(f.f||'').trim(),mq:''});adding=null;flash=avisoH(m)?'<b>Anotado.</b>'+avisoH(m):''}
   else if(tab==='sob')S.s.push({id:uid(),d:day,m,q});
   else S.fl.push({id:uid(),d:day,m,q});
   save();render();
