@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Raspa">
 <title>Controle da Raspa</title>
-<meta name="claude:search" content="App de celular para controlar a produção de uma raspa de pneus. Anota medida e quantidade por dia da semana, marca o que já foi raspado, guarda o estoque que sobra e o que falta, marca máquina parada com quadradinho vermelho e anota os pneus que sobraram nela, mostra alertas e um painel com totais por dia, semana, mês e ano. Tema escuro, parecido com um painel de planilha.">
+<meta name="claude:search" content="App de celular para controlar a produção de uma raspa de pneus. Anota medida e quantidade por dia da semana, marca o que já foi raspado, guarda o estoque que sobra e o que falta, marca máquina parada com um quadradinho vermelho, mostra alertas e um painel com totais por dia, semana, mês e ano. Tema escuro, parecido com um painel de planilha.">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#15161d;--side:#0b0b22;--card:#25262d;--ink:#f3f4f8;--mut:#9ca3b0;--line:#3a3b46;--a:#5b5bf0;--b:#d946ef;--acc:#6c6cf5;--ok:#22c55e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -75,7 +75,7 @@ svg text{fill:#9ca3b0;font:8px "Montserrat",system-ui,sans-serif}
 .nw{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);color:var(--mut);font-weight:600}
 .nw.sure{color:#f87171;border-color:#f87171}
 .bn{position:fixed;left:0;right:0;bottom:0;background:var(--side);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:6}
-.bn button{flex:1;max-width:300px;padding:12px 2px;font-size:11px;border-radius:12px;font-weight:700;color:#c8cbe0;background:#16163a}
+.bn button{flex:1;max-width:300px;padding:12px 2px;font-size:12px;border-radius:12px;font-weight:700;color:#c8cbe0;background:#16163a}
 .bn button.on{background:var(--acc);color:#fff}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 10px}
 .seg button{padding:9px 0;border-radius:8px;font-size:13px;font-weight:600;color:#c8cbe0;background:#16163a}
@@ -84,7 +84,6 @@ svg text{fill:#9ca3b0;font:8px "Montserrat",system-ui,sans-serif}
 .ckb.on{background:#22c55e}
 .ckb.rd{border-color:#ef4444}.ckb.rd.on{background:#ef4444}
 .sl.stop{border-left:4px solid #ef4444}
-.mpq{width:110px;flex:none;padding:9px 10px}
 .sl{display:flex;align-items:center;gap:10px;padding:10px 12px}
 .sl .tx{flex:1;min-width:0}
 .sl.done b{text-decoration:line-through;color:var(--mut)}
@@ -122,8 +121,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushDb
 const D=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'],AB=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const COL=['#5b5bf0','#d946ef','#22c55e','#fbbf24','#0ea5e9','#f97316','#a3a3a3'];
 let day=(new Date().getDay()+6)%7,tab='pro',sure=null;
-try{const u=JSON.parse(localStorage.getItem('raspa-ui'));if(u&&u.day>=0&&u.day<7)day=u.day;if(u&&['pro','par','sob','fal','ale','pai'].includes(u.tab))tab=u.tab}catch(e){}
-if(S.ui&&S.ui.day>=0&&S.ui.day<7){day=S.ui.day;if(['pro','par','sob','fal','ale','pai'].includes(S.ui.tab))tab=S.ui.tab}
+try{const u=JSON.parse(localStorage.getItem('raspa-ui'));if(u&&u.day>=0&&u.day<7)day=u.day;if(u&&['pro','sob','fal','ale','pai'].includes(u.tab))tab=u.tab}catch(e){}
+if(S.ui&&S.ui.day>=0&&S.ui.day<7){day=S.ui.day;if(['pro','sob','fal','ale','pai'].includes(S.ui.tab))tab=S.ui.tab}
 const num=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1});
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const byD=(a,d)=>a.filter(e=>e.d===d),sum=a=>a.reduce((s,e)=>s+(+e.q||0),0);
@@ -175,12 +174,6 @@ function pro(){
   ${extras.length?`<h2 style="margin:14px 4px 10px;font-size:14px;color:var(--mut)">Sem número de máquina</h2>${extras.map(e=>filled(0,e)).join('')}`:''}`;
 }
 const redB=n=>`<button class="ckb rd ${stopN(n)?'on':''}" data-mp="${n}" role="checkbox" aria-checked="${stopN(n)}" aria-label="Máquina ${n} parada">${stopN(n)?'✕':''}</button>`;
-function parada(){
-  const P=[1,2,3,4,5,6,7].map(MQ),on=P.filter(x=>x.on);
-  return `<div class="card"><h2>Máquinas paradas</h2><p class="vz">Aperte o quadradinho vermelho da máquina que parou. Na frente, anote quantos pneus sobraram nela.</p></div>
-  <div class="kr"><div class="card"><span>Máquinas paradas</span><b style="color:#f87171">${on.length}</b></div><div class="card"><span>Pneus que sobraram</span><b>${num(sum(on))}</b></div></div>
-  ${P.map(m=>`<div class="card sl ${m.on?'stop':''}"><span class="nb">${m.n}</span>${redB(m.n)}<div class="tx"><b>Máquina ${m.n}</b><br><span class="q" style="color:${m.on?'#f87171':'var(--mut)'}">${m.on?'Parada':'Funcionando'}</span></div><input class="mpq" type="number" inputmode="numeric" min="0" data-mpq="${m.n}" value="${esc(m.q)}" placeholder="Sobrou" aria-label="Pneus que sobraram na máquina ${m.n}"></div>`).join('')}`;
-}
 function sob(){
   const L=[...S.s].sort((a,b)=>a.m.localeCompare(b.m)||a.d-b.d);
   return `<div class="card"><h2>Pneus sobrando no estoque</h2><form class="fm" id="f">
@@ -293,8 +286,8 @@ function render(){
   fixN();const NA=alertas().length;{const st=document.getElementById('st');if(st)st.textContent=dbState==='ok'?'conta conectada ✓':dbState==='off'?'só neste aparelho':'conectando…'}S.ui={day,tab};save();
   try{localStorage.setItem('raspa-ui',JSON.stringify({day,tab}))}catch(e){}
   document.getElementById('days').innerHTML=AB.map((m,k)=>`<button data-day="${k}" class="${k===day?'on':''} ${byD(S.p,k).length?'has':''}" aria-label="${D[k]}">${m}</button>`).join('');
-  document.getElementById('bn').innerHTML=[['pro','Produção'],['par','Parada'],['sob','Sobrando'],['fal','Faltando'],['ale','Alerta'],['pai','Painel']].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${t}${k==='ale'&&NA?'<span class="bd" aria-label="Há alertas">!</span>':''}</button>`).join('');
-  document.getElementById('view').innerHTML=(NA&&tab!=='ale'?`<button class="bnr" data-tab="ale">⚠ ${NA} alerta${NA>1?'s':''}: toque para ver</button>`:'')+(tab==='pro'?pro():tab==='par'?parada():tab==='sob'?sob():tab==='fal'?fal():tab==='ale'?ale():painel());
+  document.getElementById('bn').innerHTML=[['pro','Produção'],['sob','Sobrando'],['fal','Faltando'],['ale','Alerta'],['pai','Painel']].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${t}${k==='ale'&&NA?'<span class="bd" aria-label="Há alertas">!</span>':''}</button>`).join('');
+  document.getElementById('view').innerHTML=(NA&&tab!=='ale'?`<button class="bnr" data-tab="ale">⚠ ${NA} alerta${NA>1?'s':''}: toque para ver</button>`:'')+(tab==='pro'?pro():tab==='sob'?sob():tab==='fal'?fal():tab==='ale'?ale():painel());
 }
 document.addEventListener('click',e=>{
   const d=e.target.closest('button');if(!d)return;flash='';const X=d.dataset;
@@ -315,7 +308,6 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.name==='m'&&tab==='pro'&&e.target.form&&e.target.form.id==='f'){const a=document.getElementById('al');if(a)a.innerHTML=avisoH(e.target.value)}});
 document.addEventListener('change',e=>{
-  if(e.target.dataset&&e.target.dataset.mpq){const m=MQ(+e.target.dataset.mpq),v=e.target.value.trim();m.q=v===''?'':Math.max(0,+v||0);save();render();return}
   const id=e.target.dataset&&e.target.dataset.r;
   if(id){const it=S.p.find(i=>i.id===id);it.r=e.target.checked;S.h=S.h.filter(x=>x.id!==id);if(it.r)S.h.push({id:id,m:it.m,q:it.q,t:hoje()});save();render()}
 });
