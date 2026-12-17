@@ -174,7 +174,8 @@ function pro(){
    <div class="card"><span>Faltando</span><b style="color:#fbbf24">${L.filter(e=>e.f).length}</b></div><div class="card"><span>Máquinas paradas</span><b style="color:#f87171">${par}</b></div></div>
   ${[1,2,3,4,5,6,7].map(n=>by[n]?filled(n,by[n]):empty(n)).join('')}
   ${extras.length?`<h2 style="margin:14px 4px 10px;font-size:14px;color:var(--mut)">Sem número de máquina</h2>${extras.map(e=>filled(0,e)).join('')}`:''}
-  ${S.p.length?`<button class="clr ${sure==='clr'?'sure':''}" data-clr="1">${sure==='clr'?'Apagar as medidas de todos os dias? Toque de novo':'🗑 Limpar todas as medidas'}</button>`:''}`;
+  ${S.p.length?`<button class="clr ${sure==='clr'?'sure':''}" data-clr="1">${sure==='clr'?'Apagar as medidas de todos os dias? Toque de novo':'🗑 Limpar todas as medidas'}</button>`:''}
+  <button class="clr" data-prev="1" style="color:#c8cbe0">↺ Medidas anterior (${D[(day+6)%7]})</button>`;
 }
 const redB=n=>`<button class="ckb rd ${stopN(n)?'on':''}" data-mp="${n}" role="checkbox" aria-checked="${stopN(n)}" aria-label="Máquina ${n} parada">${stopN(n)?'✕':''}</button>`;
 function sob(){
@@ -296,6 +297,9 @@ document.addEventListener('click',e=>{
   const d=e.target.closest('button');if(!d)return;flash='';const X=d.dataset;
   if(X.r){const it=S.p.find(i=>i.id===X.r);if(it){it.r=!it.r;S.h=S.h.filter(x=>x.id!==X.r);if(it.r)S.h.push({id:X.r,m:it.m,q:it.q,t:hoje()});save()}}
   else if(X.inc||X.dec){const[k,id]=(X.inc||X.dec).split('|'),it=S[k].find(i=>i.id===id);if(it){it.q=Math.max(1,(+it.q||0)+(X.inc?1:-1));save()}}
+  else if(X.prev){const pd=(day+6)%7,src=byD(S.p,pd).filter(e=>e.n>=1&&e.n<=7),busy=new Set(byD(S.p,day).map(e=>e.n));let c=0;
+    src.forEach(e=>{if(busy.has(e.n))return;busy.add(e.n);S.p.push({id:uid(),d:day,n:e.n,m:e.m,q:e.q,r:false,f:e.f||'',mq:''});c++});
+    flash=c?`<b>Copiei ${c} medida${c>1?'s':''} ${pd>4?'do':'da'} ${D[pd]}.</b>`:src.length?`As máquinas ${day>4?'do':'da'} ${D[day]} já estão preenchidas.`:`${pd>4?'O':'A'} ${D[pd]} não tem medidas anotadas.`;sure=null;adding=null;editing=null;save();render();window.scrollTo(0,0);return}
   else if(X.clr){if(sure==='clr'){S.p=[];sure=null;editing=null;adding=null;save()}else sure='clr'}
   else if(X.mp){const m=MQ(+X.mp);m.on=!m.on;save()}
   else if(X.day!==undefined){day=+X.day;sure=null;editing=null;adding=null}
