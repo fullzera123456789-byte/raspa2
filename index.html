@@ -162,7 +162,7 @@ function pro(){
   const parou=v=>`<select name="parou"><option value="0">Não</option><option value="1" ${v?'selected':''}>Sim</option></select>`;
   const dl=`<datalist id="dm">${dlm()}</datalist>`;
   const filled=(n,e)=>e.id===editing
-    ?`<form class="card fm" data-edit="${e.id}"><div class="fh"><span class="nb">${n||'–'}</span><b>Editar</b></div><label class="w">Medida<input name="m" required maxlength="30" value="${esc(e.m)}" list="dm" autocomplete="off"></label><label>Quantidade<input name="q" type="number" inputmode="numeric" min="1" required value="${e.q}"></label><label class="w">O que está faltando<input name="f" maxlength="80" value="${esc(e.f)}" placeholder="Ex.: carcaça, borracha, cola..."></label>${dl}<button class="add">Salvar</button><button type="button" class="cn" data-cancel="1">Cancelar</button></form>`
+    ?`<form class="card fm" data-edit="${e.id}"><div class="fh"><span class="nb">${n||'–'}</span><b>Editar</b></div><label class="w">Medida<input name="m" required maxlength="30" value="${esc(e.m)}" list="dm" autocomplete="off"></label><label>Quantidade<input name="q" type="number" inputmode="numeric" min="1" required value="${e.q}"></label><label>Dia<select name="d">${D.map((x,k)=>`<option value="${k}" ${k===e.d?'selected':''}>${x}</option>`).join('')}</select></label><label class="w">O que está faltando<input name="f" maxlength="80" value="${esc(e.f)}" placeholder="Ex.: carcaça, borracha, cola..."></label>${dl}<button class="add">Salvar</button><button type="button" class="cn" data-cancel="1">Cancelar</button></form>`
     :`<div class="card sl ${e.r?'done':''} ${stopN(n)?'stop':''}"><span class="nb">${n||'–'}</span><button class="ckb ${e.r?'on':''}" data-r="${e.id}" role="checkbox" aria-checked="${e.r?'true':'false'}" aria-label="Marcar ${esc(e.m)} como raspado">${e.r?'✓':''}</button>${n?redB(n):''}<div class="tx"><b>${esc(e.m)}</b> <span class="q">· ${num(e.q)}</span><br>${tags(e)}</div><button class="x" data-ed="${e.id}" aria-label="Editar">✎</button><button class="x ${sure==='p|'+e.id?'sure':''}" data-x="p|${e.id}" aria-label="Excluir">${sure==='p|'+e.id?'Excluir?':'✕'}</button></div>`;
   const empty=n=>adding===n
     ?`<form class="card fm" id="f"><div class="fh"><span class="nb">${n}</span><b>Escolher a medida</b></div><label class="w">Medida<input name="m" required maxlength="30" list="dm" placeholder="Ex.: 295/80R22.5" autocomplete="off"></label><div class="w chips">${rec.map(m=>`<button type="button" class="chip" data-pick="${esc(m)}">${esc(m)}</button>`).join('')}</div><div class="al" id="al" role="status" aria-live="polite"></div><label>Quantidade<input name="q" type="number" inputmode="numeric" min="1" required value="${lastQ}"></label><label class="w">O que está faltando<input name="f" maxlength="80" placeholder="Opcional. Ex.: borracha, cola..."></label>${dl}<button class="add">Adicionar</button><button type="button" class="cn" data-cancel="1">Cancelar</button></form>`
@@ -299,14 +299,14 @@ function render(){
 }
 document.addEventListener('click',e=>{
   const d=e.target.closest('button');if(!d)return;flash='';const X=d.dataset;
-  if(X.r){const it=S.p.find(i=>i.id===X.r);if(it){it.r=!it.r;S.h=S.h.filter(x=>x.id!==X.r);if(it.r)S.h.push({id:X.r,m:it.m,q:it.q,t:hoje()});save()}}
+  if(X.r){const it=S.p.find(i=>i.id===X.r);if(it){it.r=!it.r;S.h=S.h.filter(x=>x.id!==X.r);if(it.r)S.h.push({id:X.r,m:it.m,q:it.q,t:hoje(),d:it.d,n:it.n});save()}}
   else if(X.inc||X.dec){const[k,id]=(X.inc||X.dec).split('|'),it=S[k].find(i=>i.id===id);if(it){it.q=Math.max(1,(+it.q||0)+(X.inc?1:-1));save()}}
   else if(X.prev){const pd=(day+6)%7,src=byD(S.p,pd).filter(e=>e.n>=1&&e.n<=7),busy=new Set(byD(S.p,day).map(e=>e.n));let c=0;
     src.forEach(e=>{if(busy.has(e.n))return;busy.add(e.n);S.p.push({id:uid(),d:day,n:e.n,m:e.m,q:e.q,r:false,f:e.f||'',mq:''});c++});
     flash=c?`<b>Copiei ${c} medida${c>1?'s':''} ${pd>4?'do':'da'} ${D[pd]}.</b>`:src.length?`As máquinas ${day>4?'do':'da'} ${D[day]} já estão preenchidas.`:`${pd>4?'O':'A'} ${D[pd]} não tem medidas anotadas.`;sure=null;adding=null;editing=null;save();render();window.scrollTo(0,0);return}
   else if(X.clr){if(sure==='clr'){S.undo={d:day,items:byD(S.p,day)};gone(S.undo.items);S.p=S.p.filter(e=>e.d!==day);sure=null;editing=null;adding=null;save()}else sure='clr'}
   else if(X.undo){const u=S.undo;if(u&&u.items){const ids=new Set(S.p.map(e=>e.id));u.items.forEach(e=>{if(!ids.has(e.id))S.p.push(e)})}S.undo=null;save()}
-  else if(X.rec){const R=recup();R.forEach(x=>S.p.push({id:x.id,d:(dtp(x.t).getDay()+6)%7,n:0,m:x.m,q:x.q,r:true,f:'',mq:''}));flash=`<b>Voltei ${R.length} medida${R.length>1?'s':''} nos dias em que foram raspadas.</b>`;save()}
+  else if(X.rec){const R=recup();R.forEach(x=>S.p.push({id:x.id,d:x.d>=0?x.d:(dtp(x.t).getDay()+6)%7,n:x.n||0,m:x.m,q:x.q,r:true,f:'',mq:''}));flash=`<b>Voltei ${R.length} medida${R.length>1?'s':''}.</b> Se alguma caiu no dia errado, toque no ✎ dela e troque o dia.`;save()}
   else if(X.mp){const m=MQ(+X.mp);m.on=!m.on;save()}
   else if(X.day!==undefined){day=+X.day;sure=null;editing=null;adding=null}
   else if(X.tab){tab=X.tab;sure=null;editing=null;adding=null;window.scrollTo(0,0)}
@@ -324,12 +324,12 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{if(e.target.name==='m'&&tab==='pro'&&e.target.form&&e.target.form.id==='f'){const a=document.getElementById('al');if(a)a.innerHTML=avisoH(e.target.value)}});
 document.addEventListener('change',e=>{
   const id=e.target.dataset&&e.target.dataset.r;
-  if(id){const it=S.p.find(i=>i.id===id);it.r=e.target.checked;S.h=S.h.filter(x=>x.id!==id);if(it.r)S.h.push({id:id,m:it.m,q:it.q,t:hoje()});save();render()}
+  if(id){const it=S.p.find(i=>i.id===id);it.r=e.target.checked;S.h=S.h.filter(x=>x.id!==id);if(it.r)S.h.push({id:id,m:it.m,q:it.q,t:hoje(),d:it.d,n:it.n});save();render()}
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();
   const f=Object.fromEntries(new FormData(e.target)),m=f.m.trim().toUpperCase(),q=+f.q||0;
-  if(e.target.dataset.edit){const it=S.p.find(i=>i.id===e.target.dataset.edit);if(it){it.m=m;it.q=q;const hh=S.h.find(x=>x.id===it.id);if(hh){hh.m=m;hh.q=q}it.f=(f.f||'').trim();flash=avisoH(m)?'<b>Atualizado.</b>'+avisoH(m):''}editing=null;save();render();return}
+  if(e.target.dataset.edit){const it=S.p.find(i=>i.id===e.target.dataset.edit);if(it){it.m=m;it.q=q;if(f.d!==undefined&&+f.d!==it.d){it.d=+f.d;it.n=0}const h0=S.h.find(x=>x.id===it.id);if(h0){h0.d=it.d}const hh=S.h.find(x=>x.id===it.id);if(hh){hh.m=m;hh.q=q}it.f=(f.f||'').trim();flash=avisoH(m)?'<b>Atualizado.</b>'+avisoH(m):''}editing=null;save();render();return}
   if(tab==='pro'){S.p.push({id:uid(),d:day,n:adding||0,m,q,r:false,f:(f.f||'').trim(),mq:''});adding=null;flash=avisoH(m)?'<b>Anotado.</b>'+avisoH(m):''}
   else if(tab==='sob')S.s.push({id:uid(),d:day,m,q});
   else S.fl.push({id:uid(),d:day,m,q});
