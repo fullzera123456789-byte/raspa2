@@ -175,13 +175,9 @@ function pro(){
   ${[1,2,3,4,5,6,7].map(n=>by[n]?filled(n,by[n]):empty(n)).join('')}
   ${extras.length?`<h2 style="margin:14px 4px 10px;font-size:14px;color:var(--mut)">Sem número de máquina</h2>${extras.map(e=>filled(0,e)).join('')}`:''}
   ${L.length?`<button class="clr ${sure==='clr'?'sure':''}" data-clr="1">${sure==='clr'?`Apagar as medidas ${day>4?'do':'da'} ${D[day]}? Toque de novo`:`🗑 Limpar as medidas ${day>4?'do':'da'} ${D[day]}`}</button>`:''}
-  ${S.undo&&S.undo.items&&S.undo.items.length?`<button class="clr" data-undo="1" style="color:#4ade80;border-color:#22c55e">↩ Desfazer: voltar as ${S.undo.items.length} medidas apagadas ${S.undo.d>4?'do':'da'} ${D[S.undo.d]}</button>`:''}
-  ${recup().length?`<button class="clr" data-rec="1" style="color:#fbbf24;border-color:#fbbf24">↩ Recuperar ${recup().length} medida${recup().length>1?'s':''} raspada${recup().length>1?'s':''} desta semana que ${recup().length>1?'foram apagadas':'foi apagada'}</button>`:''}
   <button class="clr" data-prev="1" style="color:#c8cbe0">↺ Medidas anterior (${D[(day+6)%7]})</button>`;
 }
 const redB=n=>`<button class="ckb rd ${stopN(n)?'on':''}" data-mp="${n}" role="checkbox" aria-checked="${stopN(n)}" aria-label="Máquina ${n} parada">${stopN(n)?'✕':''}</button>`;
-const recup=()=>{const ids=new Set(S.p.map(e=>e.id)),w=wkOf(hoje());const g=new Set(S.gone||[]);return (S.h||[]).filter(x=>x.t&&wkOf(x.t)===w&&!ids.has(x.id)&&!g.has(x.id))};
-const gone=l=>{S.gone=[...new Set([...(S.gone||[]),...l.map(e=>e.id)])].slice(-500)};
 function sob(){
   const L=[...S.s].sort((a,b)=>a.m.localeCompare(b.m)||a.d-b.d);
   return `<div class="card"><h2>Pneus sobrando no estoque</h2><form class="fm" id="f">
@@ -304,9 +300,7 @@ document.addEventListener('click',e=>{
   else if(X.prev){const pd=(day+6)%7,src=byD(S.p,pd).filter(e=>e.n>=1&&e.n<=7),busy=new Set(byD(S.p,day).map(e=>e.n));let c=0;
     src.forEach(e=>{if(busy.has(e.n))return;busy.add(e.n);S.p.push({id:uid(),d:day,n:e.n,m:e.m,q:e.q,r:false,f:e.f||'',mq:''});c++});
     flash=c?`<b>Copiei ${c} medida${c>1?'s':''} ${pd>4?'do':'da'} ${D[pd]}.</b>`:src.length?`As máquinas ${day>4?'do':'da'} ${D[day]} já estão preenchidas.`:`${pd>4?'O':'A'} ${D[pd]} não tem medidas anotadas.`;sure=null;adding=null;editing=null;save();render();window.scrollTo(0,0);return}
-  else if(X.clr){if(sure==='clr'){S.undo={d:day,items:byD(S.p,day)};gone(S.undo.items);S.p=S.p.filter(e=>e.d!==day);sure=null;editing=null;adding=null;save()}else sure='clr'}
-  else if(X.undo){const u=S.undo;if(u&&u.items){const ids=new Set(S.p.map(e=>e.id));u.items.forEach(e=>{if(!ids.has(e.id))S.p.push(e)})}S.undo=null;save()}
-  else if(X.rec){const R=recup();R.forEach(x=>S.p.push({id:x.id,d:x.d>=0?x.d:(dtp(x.t).getDay()+6)%7,n:x.n||0,m:x.m,q:x.q,r:true,f:'',mq:''}));flash=`<b>Voltei ${R.length} medida${R.length>1?'s':''}.</b> Se alguma caiu no dia errado, toque no ✎ dela e troque o dia.`;save()}
+  else if(X.clr){if(sure==='clr'){S.p=S.p.filter(e=>e.d!==day);sure=null;editing=null;adding=null;save()}else sure='clr'}
   else if(X.mp){const m=MQ(+X.mp);m.on=!m.on;save()}
   else if(X.day!==undefined){day=+X.day;sure=null;editing=null;adding=null}
   else if(X.tab){tab=X.tab;sure=null;editing=null;adding=null;window.scrollTo(0,0)}
@@ -316,7 +310,7 @@ document.addEventListener('click',e=>{
   else if(X.cancel){editing=null;adding=null}
   else if(X.per){per=X.per}
   else if(X.reload){location.reload();return}
-  else if(X.x){const[k,id]=X.x.split('|');if(sure===X.x){if(k==='p')gone([{id}]);S[k]=S[k].filter(i=>i.id!==id);sure=null;save()}else sure=X.x}
+  else if(X.x){const[k,id]=X.x.split('|');if(sure===X.x){S[k]=S[k].filter(i=>i.id!==id);sure=null;save()}else sure=X.x}
   else if(X.new){if(sure==='new'){S.p=[];sure=null;save()}else sure='new'}
   else return;
   render();
